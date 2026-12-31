@@ -3,16 +3,26 @@ on:
   workflow_dispatch:
     inputs:
       text:
-        description: narration text
+        description: "narration text"
         required: true
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Test
+      - name: Install tools
         run: |
-          ffmpeg -version | head -1
-          echo "${{ github.event.inputs.text }}"
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install edge-tts
+      - name: Make voiceover
+        env:
+          TEXT: ${{ inputs.text }}
+        run: |
+          edge-tts --voice en-US-GuyNeural --text "$TEXT" --write-media voice.mp3
+          ffprobe -i voice.mp3 -show_entries format=duration
+      - name: Save audio
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: voice.mp3
